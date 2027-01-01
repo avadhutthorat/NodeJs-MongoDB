@@ -1,10 +1,12 @@
+require("dotenv").config();
+
 const express = require("express");
 const bodyParser = require("body-parser");
 const path = require("path");
 const mongoose = require("mongoose");
 const session = require("express-session");
 const MongodbStore = require("connect-mongodb-session")(session);
-const csrf = require("csurf");
+const { csrfSync } = require("csrf-sync");
 const flash = require("connect-flash");
 
 const rootDir = require("./utils/path");
@@ -15,14 +17,21 @@ const errorController = require("./controllers/error");
 
 const User = require("./models/user");
 
+const { MONGODB_URI, SESSION_SECRET } = process.env;
+if (!MONGODB_URI || !SESSION_SECRET) {
+  throw new Error("Set MONGODB_URI and SESSION_SECRET (see .env.example)");
+}
+
 const app = express();
 
 const store = new MongodbStore({
-  uri: "mongodb+srv://avadhut:fMyI2X3KLZVx43IR@cluster0-wnwz9.mongodb.net/shop",
+  uri: MONGODB_URI,
   collection: "sessions"
 });
 
-const csrfProtection = csrf();
+const { csrfSynchronisedProtection: csrfProtection, generateToken } = csrfSync({
+  getTokenFromRequest: req => req.body && req.body._csrf
+});
 app.set("view engine", "pug"); // configuring pug for express
 app.set("views", "views"); // will look for view in views folder
 
@@ -30,7 +39,7 @@ app.use(express.static(path.join(__dirname, "public")));
 app.use(bodyParser.urlencoded({ extended: false }));
 app.use(
   session({
-    secret: "My secret key should be long",
+    secret: SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     store: store
@@ -50,7 +59,7 @@ app.use((req, res, next) => {
 });
 app.use((req, res, next) => {
   res.locals.isAuthenticated = req.session.isLoggedIn;
-  res.locals.csrfToken = req.csrfToken();
+  res.locals.csrfToken = generateToken(req);
   next();
 });
 app.use(authRouter);
@@ -60,13 +69,7 @@ app.use(shopRouter);
 app.use(errorController.get404Page);
 
 mongoose
-  .connect(
-    "mongodb+srv://avadhut:fMyI2X3KLZVx43IR@cluster0-wnwz9.mongodb.net/shop?retryWrites=true&w=majority",
-    {
-      useUnifiedTopology: true,
-      useNewUrlParser: true
-    }
-  )
+  .connect(MONGODB_URI)
   .then(() => {
     app.listen(3000);
   })

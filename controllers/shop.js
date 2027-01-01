@@ -7,7 +7,7 @@ exports.getIndex = (req, res, next) => {
   const page = req.query.page;
   let ProductCount;
   Product.find()
-    .count()
+    .countDocuments()
     .then(prodCount => {
       ProductCount = prodCount;
       return Product.find()
@@ -61,7 +61,6 @@ exports.getProductDetails = (req, res, next) => {
 exports.getCart = (req, res, next) => {
   req.user
     .populate("cart.items.productId")
-    .execPopulate()
     .then(user => {
       const products = user.cart.items;
       res.render("shop/cart", {
@@ -111,7 +110,6 @@ exports.postCreateOrder = (req, res, next) => {
   let items = [];
   req.user
     .populate("cart.items.productId")
-    .execPopulate()
     .then(user => {
       let product;
       user.cart.items.map(prd => {

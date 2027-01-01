@@ -71,7 +71,7 @@ exports.getAdminProducts = (req, res, next) => {
 // delete product
 exports.deleteProduct = (req, res, next) => {
   let { productId } = req.params;
-  Product.findByIdAndRemove(productId)
+  Product.findByIdAndDelete(productId)
     .then(result => {
       res.redirect("/admin/products");
     })
