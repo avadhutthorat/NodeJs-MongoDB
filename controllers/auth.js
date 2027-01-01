@@ -1,22 +1,10 @@
 const bcrypt = require("bcryptjs");
 const sgMail = require("@sendgrid/mail");
-const nodemailer = require("nodemailer");
-const sendgridTransport = require("nodemailer-sendgrid-transport");
 
 const User = require("../models/user");
 
-// sgMail.setApiKey(
-//   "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"
-// );
-
-const transporter = nodemailer.createTransport(
-  sendgridTransport({
-    auth: {
-      api_key:
-        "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"
-    }
-  })
-);
+const { SENDGRID_API_KEY } = process.env;
+if (SENDGRID_API_KEY) sgMail.setApiKey(SENDGRID_API_KEY);
 
 exports.getSignup = (req, res, next) => {
   const message = req.flash("error")[0];
@@ -28,7 +16,6 @@ exports.getSignup = (req, res, next) => {
 };
 
 exports.postSignup = (req, res, next) => {
-  console.log(req.body);
   const { email, password, confirmpassword } = req.body;
   User.findOne({ email: email })
     .then(userInfo => {
@@ -56,14 +43,15 @@ exports.postSignup = (req, res, next) => {
           //   html: "<strong>Jai Shri Ram</strong>"
           // };
           // sgMail.send(msg);
-          return transporter.sendMail({
+          if (!SENDGRID_API_KEY) return;
+          return sgMail.send({
             to: email,
             from: "shop@node-complete.com",
             subject: "Signup succeeded!",
             html: "<h1>You successfully signed up!</h1>"
           });
         })
-        .then(err => console.log(err));
+        .catch(err => console.log(err));
     })
     .catch(err => console.log(err));
 };
@@ -86,7 +74,7 @@ exports.postLogin = (req, res, next) => {
       }
       bcrypt.compare(password, user.password).then(doMatch => {
         if (doMatch) {
-          req.session.user = user;
+          req.session.user = { _id: user._id.toString() };
           req.session.isLoggedIn = true;
           return req.session.save(err => {
             res.redirect("/");

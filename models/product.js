@@ -20,7 +20,7 @@ const productSchema = new Schema({
     required: true
   },
   userId: {
-    type: mongoose.Types.ObjectId,
+    type: Schema.Types.ObjectId,
     ref: "User",
     required: true
   }
